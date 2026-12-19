@@ -1,7 +1,6 @@
-# Node.js 26 is the version recommended for Foundry VTT V14 (V13 does not run on Node.js 24+)
 FROM node:26-trixie-slim
 
-# tini runs as PID 1 so that `docker stop` reaches Foundry and it can shut down cleanly
+# tini forwards SIGTERM to node for clean shutdowns
 RUN apt-get update && \
     apt-get install -y --no-install-recommends tini unzip && \
     rm -rf /var/lib/apt/lists/* && \

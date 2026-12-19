@@ -1,7 +1,4 @@
 #!/bin/sh
-#
-# Installs Foundry VTT from the Node.js zip in /host (only when it has changed)
-# and starts the server. Extra arguments are passed through to Foundry.
 
 set -eu
 
@@ -16,9 +13,7 @@ log() {
     echo "[run-server] $*"
 }
 
-# Prints the entry point of the Foundry install in the given directory.
-# V13+ Node.js builds use main.js at the root, some builds ship main.mjs and
-# older builds keep the app under resources/app.
+# Older builds keep the app under resources/app
 find_entry() {
     for entry in main.js main.mjs resources/app/main.js resources/app/main.mjs; do
         if [ -f "$1/$entry" ]; then
@@ -29,7 +24,6 @@ find_entry() {
     return 1
 }
 
-# Prints the most recently modified Foundry zip in ZIP_DIR, if any.
 find_zip() {
     [ -d "$ZIP_DIR" ] || return 0
     zips=$(find "$ZIP_DIR" -type f -iname 'foundry*.zip' -printf '%T@ %p\n' | sort -n)
@@ -53,8 +47,7 @@ install_zip() {
     trap 'rm -rf "$STAGING_DIR"' EXIT
     unzip -q "$zip" -d "$STAGING_DIR"
 
-    # Check the zip before touching the current install, so a bad download
-    # (or the Windows/Linux build instead of Node.js) leaves it intact.
+    # Validate before replacing the current install
     if ! find_entry "$STAGING_DIR" >/dev/null; then
         log "ERROR: $zip does not look like a Foundry VTT Node.js build (no main.js or main.mjs found)."
         log "Download the Node.js version from your Foundry VTT license page."

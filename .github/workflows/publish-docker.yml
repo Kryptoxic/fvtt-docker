@@ -14,8 +14,7 @@ env:
   GHCR_IMAGE: ghcr.io/kryptoxic/fvtt-docker
 
 jobs:
-  # Pull requests only get a test build on a GitHub-hosted runner: they never
-  # reach the self-hosted runners or the registry credentials.
+  # PRs never run on self-hosted runners
   test:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
