@@ -19,6 +19,9 @@ At the request of the author of Foundry VTT, the source code for Foundry VTT is 
 
 You will need to manually download the zip file from your Foundry VTT account on the [official Foundry VTT website](https://foundryvtt.com/).
 
+### **Supported Foundry VTT Versions**
+The image runs Node.js 26, which is what Foundry VTT V14 recommends. Foundry VTT V13 and older do not run on Node.js 24 or newer, so they are not supported by current images.
+
 ---
 
 ## **Recommended Hosting**
@@ -46,7 +49,7 @@ Another great cheap provider with servers all around the globe.
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/engine/install/)
-- [Docker Compose](https://docs.docker.com/compose/install/)
+- [Docker Compose](https://docs.docker.com/compose/install/) (v2, the `docker compose` plugin)
 
 ## Instructions
 
@@ -80,7 +83,7 @@ mkdir $HOME/foundryvtt-data/
 
 ### Step 4 - Create your app directory (optional)
 
-This is where you can place your custom login screen. You only need to perform this step if you want a custom login screen on foundryVTT.
+This is where Foundry VTT is installed from the zip file, and where you can place your custom login screen. You only need to perform this step if you want a custom login screen on foundryVTT or want the install to survive the container being recreated.
 
 Either manually create the directory or use this shell command (linux/mac/WSL only) to create the directory in your user home:
 
@@ -105,13 +108,13 @@ Example:
 #### Set your download directory (where you saved your zip file) by modifying this line:
 
 ```yaml
-- /path/to/your/foundry/zip/file:/host
+- /path/to/your/foundry/zip/file:/host:ro
 ```
 
 Example:
 
 ```yaml
-- /home/player1/downloads:/host
+- /home/player1/downloads:/host:ro
 ```
 
 #### Set your app directory (where the app and login screen resides) by modifying this line:
@@ -129,8 +132,10 @@ Example:
 ### Step 6 - Run the server
 
 ```shell
-docker-compose up -d
+docker compose up -d
 ```
+
+On first start the container installs Foundry VTT from the zip file. On later starts it only reinstalls if the zip file has changed, so restarts are quick and your app directory is left alone.
 
 ### Step 7 - Access the server
 
@@ -146,14 +151,33 @@ Replace `127.0.0.1` with your own IP address.
 you can customize your login screen using a fix such as this one:
 [prettier login screen](https://github.com/TheEpicSnowWolf/Foundry-VTT-Prettier-Login-Screen)
 
+Customizations in the app directory are kept across restarts, but they are overwritten when you update Foundry VTT, so you will need to reapply them after an update.
+
+---
+
+## **Updating Foundry VTT**
+
+1. Download the new `Node.js` zip file from your Foundry VTT license page into your download directory.
+2. Restart the container: `docker compose restart`
+
+If there is more than one Foundry zip file in the download directory, the most recently modified one is used, and the others are listed in the logs. Once Foundry VTT is installed you can delete the zip file: the container will keep starting the installed version until a new zip file appears.
+
 ---
 
 ## **Pinning to a Specific Version**
 
-The provided `docker-compose.yaml` uses the `:latest` tag, which always tracks the most recent build of `master`. For a more stable deployment, pin to a tagged release by updating the `image:` line in your `docker-compose.yaml`:
+The provided `docker-compose.yaml` uses the `:latest` tag, which always tracks the most recent build of `master`. For a more stable deployment, pin to a specific build by updating the `image:` line in your `docker-compose.yaml`.
+
+Every build of `master` is also tagged with its build date and commit, for example:
 
 ```yaml
-image: cryptoxic/fvtt-docker:1.0.0
+image: cryptoxic/fvtt-docker:2026.12.19-1a2b3c4
+```
+
+Published releases are tagged with their version, both in full (`1.2.3`) and as `major.minor` (`1.2`), which follows the latest patch release:
+
+```yaml
+image: cryptoxic/fvtt-docker:1.2
 ```
 
 Available versions are listed on the [Docker Hub tags page](https://hub.docker.com/r/cryptoxic/fvtt-docker/tags) and the [GHCR package page](https://github.com/Kryptoxic/fvtt-docker/pkgs/container/fvtt-docker).
