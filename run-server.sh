@@ -26,7 +26,7 @@ find_entry() {
 
 find_zip() {
     [ -d "$ZIP_DIR" ] || return 0
-    zips=$(find "$ZIP_DIR" -type f -iname 'foundry*.zip' -printf '%T@ %p\n' | sort -n)
+    zips=$(find "$ZIP_DIR" -type f -iname 'foundry*.zip' -exec stat -c '%Y %n' {} + | sort -n)
     [ -n "$zips" ] || return 0
 
     count=$(echo "$zips" | wc -l)

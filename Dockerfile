@@ -1,11 +1,9 @@
-FROM node:26-trixie-slim
+FROM node:26-alpine
 
 # tini forwards SIGTERM to node for clean shutdowns
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends tini unzip && \
-    rm -rf /var/lib/apt/lists/* && \
+RUN apk add --no-cache tini unzip && \
     deluser node && \
-    adduser --disabled-password --comment "" fvtt && \
+    adduser -D fvtt && \
     mkdir -p /opt/foundryvtt/resources/app /data/foundryvtt && \
     chown -R fvtt:fvtt /opt/foundryvtt /data/foundryvtt
 
@@ -17,4 +15,4 @@ VOLUME /host
 VOLUME /opt/foundryvtt/resources/app
 EXPOSE 30000
 
-ENTRYPOINT ["/usr/bin/tini", "--", "/opt/foundryvtt/run-server.sh"]
+ENTRYPOINT ["/sbin/tini", "--", "/opt/foundryvtt/run-server.sh"]
