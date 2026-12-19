@@ -1,16 +1,38 @@
 name: Push to Docker Hub and GHCR
 
 on:
-   push:
-     branches:
+  push:
+    branches:
       - master
+  pull_request:
+  release:
+    types:
+      - published
 
 env:
   DOCKERHUB_IMAGE: cryptoxic/fvtt-docker
   GHCR_IMAGE: ghcr.io/kryptoxic/fvtt-docker
 
 jobs:
+  # Pull requests only get a test build on a GitHub-hosted runner: they never
+  # reach the self-hosted runners or the registry credentials.
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Lint startup script
+        run: shellcheck -s sh run-server.sh
+
+      - name: Test build
+        run: docker build . --file Dockerfile
+
   build:
+    if: github.event_name != 'pull_request'
     runs-on: self-hosted
     permissions:
       contents: read
@@ -88,7 +110,7 @@ jobs:
       packages: write
 
     steps:
-      - name: Download digests
+      - name: Clear old digests
         run: rm -rf "${{ runner.temp }}/digests"
         shell: bash
 
@@ -129,6 +151,8 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=${{ steps.vars.outputs.version }},enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Create manifest list and push
         working-directory: ${{ runner.temp }}/digests
@@ -138,4 +162,4 @@ jobs:
 
       - name: Inspect image
         run: |
-          docker buildx imagetools inspect ${{ env.DOCKERHUB_IMAGE }}:${{ steps.vars.outputs.version }}
+          docker buildx imagetools inspect ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
